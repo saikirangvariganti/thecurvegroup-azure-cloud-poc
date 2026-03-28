@@ -1,0 +1,151 @@
+{
+  "policyDefinitions": [
+    {
+      "name": "require-https-app-service",
+      "type": "Microsoft.Authorization/policyDefinitions",
+      "properties": {
+        "displayName": "Require HTTPS on App Service",
+        "description": "Ensures App Service applications use HTTPS only",
+        "policyType": "Custom",
+        "mode": "All",
+        "metadata": {
+          "category": "App Service",
+          "version": "1.0.0"
+        },
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.Web/sites"
+              },
+              {
+                "field": "Microsoft.Web/sites/httpsOnly",
+                "notEquals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      }
+    },
+    {
+      "name": "require-aks-azure-policy",
+      "type": "Microsoft.Authorization/policyDefinitions",
+      "properties": {
+        "displayName": "Require Azure Policy add-on for AKS",
+        "description": "Ensures AKS clusters have the Azure Policy add-on enabled",
+        "policyType": "Custom",
+        "mode": "All",
+        "metadata": {
+          "category": "Kubernetes",
+          "version": "1.0.0"
+        },
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.ContainerService/managedClusters"
+              },
+              {
+                "field": "Microsoft.ContainerService/managedClusters/addonProfiles.azurepolicy.enabled",
+                "notEquals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      }
+    },
+    {
+      "name": "require-key-vault-soft-delete",
+      "type": "Microsoft.Authorization/policyDefinitions",
+      "properties": {
+        "displayName": "Require Key Vault soft delete",
+        "description": "Ensures Key Vaults have soft delete enabled",
+        "policyType": "Custom",
+        "mode": "All",
+        "metadata": {
+          "category": "Key Vault",
+          "version": "1.0.0"
+        },
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.KeyVault/vaults"
+              },
+              {
+                "field": "Microsoft.KeyVault/vaults/enableSoftDelete",
+                "notEquals": true
+              }
+            ]
+          },
+          "then": {
+            "effect": "deny"
+          }
+        }
+      }
+    },
+    {
+      "name": "require-private-endpoint-key-vault",
+      "type": "Microsoft.Authorization/policyDefinitions",
+      "properties": {
+        "displayName": "Require private endpoint for Key Vault",
+        "description": "Ensures Key Vault uses private endpoints",
+        "policyType": "Custom",
+        "mode": "All",
+        "metadata": {
+          "category": "Key Vault",
+          "version": "1.0.0"
+        },
+        "policyRule": {
+          "if": {
+            "allOf": [
+              {
+                "field": "type",
+                "equals": "Microsoft.KeyVault/vaults"
+              },
+              {
+                "field": "Microsoft.KeyVault/vaults/networkAcls.defaultAction",
+                "notEquals": "Deny"
+              }
+            ]
+          },
+          "then": {
+            "effect": "audit"
+          }
+        }
+      }
+    }
+  ],
+  "defenderForCloudBaseline": {
+    "enabledPlans": [
+      "Containers",
+      "KeyVaults",
+      "AppServices",
+      "VirtualMachines",
+      "Dns",
+      "Arm"
+    ],
+    "securityContacts": [
+      {
+        "email": "security@thecurvegroup.example.com",
+        "phone": "+44-xxx-xxx-xxxx",
+        "alertsToAdmins": true,
+        "alertNotifications": true
+      }
+    ],
+    "continuousExport": {
+      "exportToEventHub": false,
+      "exportToLogAnalytics": true,
+      "logAnalyticsWorkspace": "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/Microsoft.OperationalInsights/workspaces/thecurvegroup-aks-law"
+    }
+  }
+}

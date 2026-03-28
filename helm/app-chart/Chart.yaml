@@ -1,0 +1,19 @@
+apiVersion: v2
+name: thecurvegroup-app
+description: Helm chart for The Curve Group Azure Cloud POC application
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - azure
+  - aks
+  - thecurvegroup
+  - cloud-poc
+maintainers:
+  - name: Sai Kiran Goud Variganti
+    email: kiransaivarisai@gmail.com
+dependencies:
+  - name: common
+    version: "2.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: common.enabled

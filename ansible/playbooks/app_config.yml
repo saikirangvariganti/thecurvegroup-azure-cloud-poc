@@ -1,0 +1,93 @@
+---
+- name: Application Configuration Management
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    resource_group: thecurvegroup-poc-rg
+    key_vault_name: thecurvegroup-kv
+    app_name: thecurvegroup-app
+    environment: production
+
+  tasks:
+    - name: Store database password in Key Vault
+      azure.azcollection.azure_rm_keyvaultsecret:
+        keyvault_uri: "https://{{ key_vault_name }}.vault.azure.net"
+        secret_name: db-password
+        secret_value: "{{ lookup('env', 'DB_PASSWORD') }}"
+        tags:
+          app: "{{ app_name }}"
+          environment: "{{ environment }}"
+      no_log: true
+
+    - name: Store API key in Key Vault
+      azure.azcollection.azure_rm_keyvaultsecret:
+        keyvault_uri: "https://{{ key_vault_name }}.vault.azure.net"
+        secret_name: api-key
+        secret_value: "{{ lookup('env', 'API_KEY') }}"
+        tags:
+          app: "{{ app_name }}"
+          environment: "{{ environment }}"
+      no_log: true
+
+    - name: Configure App Service application settings
+      azure.azcollection.azure_rm_webapp:
+        name: "{{ app_name }}"
+        resource_group: "{{ resource_group }}"
+        app_settings:
+          APP_ENV: "{{ environment }}"
+          LOG_LEVEL: WARNING
+          WEBSITE_RUN_FROM_PACKAGE: "1"
+          WEBSITES_ENABLE_APP_SERVICE_STORAGE: "false"
+        https_only: true
+
+    - name: Configure AKS ConfigMap for application
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: app-config
+            namespace: production
+          data:
+            APP_ENV: "{{ environment }}"
+            LOG_LEVEL: "WARNING"
+            PORT: "8080"
+            KEY_VAULT_NAME: "{{ key_vault_name }}"
+
+    - name: Apply resource quotas to production namespace
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+        definition:
+          apiVersion: v1
+          kind: ResourceQuota
+          metadata:
+            name: production-quota
+            namespace: production
+          spec:
+            hard:
+              requests.cpu: "4"
+              requests.memory: 4Gi
+              limits.cpu: "8"
+              limits.memory: 8Gi
+              pods: "20"
+
+    - name: Configure PodDisruptionBudget for high availability
+      kubernetes.core.k8s:
+        state: present
+        kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"
+        definition:
+          apiVersion: policy/v1
+          kind: PodDisruptionBudget
+          metadata:
+            name: thecurvegroup-app-pdb
+            namespace: production
+          spec:
+            minAvailable: 2
+            selector:
+              matchLabels:
+                app: thecurvegroup-app

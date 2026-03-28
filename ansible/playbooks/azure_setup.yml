@@ -1,0 +1,90 @@
+---
+- name: Azure Infrastructure Configuration
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    resource_group: thecurvegroup-poc-rg
+    location: uksouth
+    aks_cluster_name: thecurvegroup-aks
+    key_vault_name: thecurvegroup-kv
+    acr_name: thecurvegroupacr
+    subscription_id: "{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}"
+
+  tasks:
+    - name: Ensure resource group exists
+      azure.azcollection.azure_rm_resourcegroup:
+        name: "{{ resource_group }}"
+        location: "{{ location }}"
+        tags:
+          project: thecurvegroup-poc
+          environment: dev
+          managed_by: ansible
+
+    - name: Configure AKS diagnostics settings
+      azure.azcollection.azure_rm_resource:
+        resource_group: "{{ resource_group }}"
+        provider: insights
+        resource_type: diagnosticSettings
+        resource_name: "thecurvegroup-aks/aks-diagnostics"
+        api_version: "2021-05-01-preview"
+        body:
+          properties:
+            logs:
+              - category: kube-apiserver
+                enabled: true
+                retentionPolicy:
+                  days: 30
+                  enabled: true
+              - category: kube-audit
+                enabled: true
+                retentionPolicy:
+                  days: 30
+                  enabled: true
+              - category: kube-controller-manager
+                enabled: true
+                retentionPolicy:
+                  days: 7
+                  enabled: true
+
+    - name: Enable Microsoft Defender for AKS
+      azure.azcollection.azure_rm_resource:
+        resource_group: "{{ resource_group }}"
+        provider: Security
+        resource_type: pricings
+        resource_name: KubernetesService
+        api_version: "2018-06-01"
+        body:
+          properties:
+            pricingTier: Standard
+
+    - name: Enable Microsoft Defender for Key Vault
+      azure.azcollection.azure_rm_resource:
+        resource_group: "{{ resource_group }}"
+        provider: Security
+        resource_type: pricings
+        resource_name: KeyVaults
+        api_version: "2018-06-01"
+        body:
+          properties:
+            pricingTier: Standard
+
+    - name: Configure ACR geo-replication
+      azure.azcollection.azure_rm_containerregistry:
+        name: "{{ acr_name }}"
+        resource_group: "{{ resource_group }}"
+        location: "{{ location }}"
+        sku: Premium
+        admin_user_enabled: false
+        tags:
+          project: thecurvegroup-poc
+          environment: dev
+
+    - name: Create AKS namespace for production
+      kubernetes.core.k8s:
+        name: production
+        api_version: v1
+        kind: Namespace
+        state: present
+        kubeconfig: "{{ lookup('env', 'KUBECONFIG') }}"

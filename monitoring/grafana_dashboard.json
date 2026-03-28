@@ -1,0 +1,186 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "thecurvegroup-azure-poc",
+    "title": "The Curve Group - Azure Cloud POC",
+    "description": "AKS and Azure infrastructure monitoring for The Curve Group POC",
+    "tags": ["azure", "aks", "thecurvegroup"],
+    "timezone": "Europe/London",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "type": "stat",
+        "title": "AKS Node CPU Usage",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "avg(rate(container_cpu_usage_seconds_total{namespace='production'}[5m])) * 100",
+            "legendFormat": "CPU %"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"calcs": ["lastNotNull"]},
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "background"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "yellow", "value": 60},
+                {"color": "red", "value": 80}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "type": "stat",
+        "title": "AKS Node Memory Usage",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "avg(container_memory_working_set_bytes{namespace='production'}) / avg(container_spec_memory_limit_bytes{namespace='production'}) * 100",
+            "legendFormat": "Memory %"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"calcs": ["lastNotNull"]},
+          "colorMode": "background"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "yellow", "value": 70},
+                {"color": "red", "value": 85}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "type": "stat",
+        "title": "Pod Count (production)",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "count(kube_pod_info{namespace='production'})",
+            "legendFormat": "Pods"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"calcs": ["lastNotNull"]},
+          "colorMode": "value"
+        }
+      },
+      {
+        "id": 4,
+        "type": "stat",
+        "title": "HTTP Error Rate",
+        "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "sum(rate(http_requests_total{status=~'5..', namespace='production'}[5m])) / sum(rate(http_requests_total{namespace='production'}[5m])) * 100",
+            "legendFormat": "Error %"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"calcs": ["lastNotNull"]},
+          "colorMode": "background"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": null},
+                {"color": "yellow", "value": 1},
+                {"color": "red", "value": 5}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "type": "timeseries",
+        "title": "HTTP Request Rate",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "sum(rate(http_requests_total{namespace='production'}[5m])) by (status)",
+            "legendFormat": "Status {{status}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "type": "timeseries",
+        "title": "P99 Response Time",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{namespace='production'}[5m])) by (le))",
+            "legendFormat": "P99"
+          },
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{namespace='production'}[5m])) by (le))",
+            "legendFormat": "P95"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "s"}
+        }
+      },
+      {
+        "id": 7,
+        "type": "table",
+        "title": "Pod Status",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+        "targets": [
+          {
+            "datasource": {"type": "prometheus", "uid": "azure-prometheus"},
+            "expr": "kube_pod_status_phase{namespace='production'}",
+            "legendFormat": "{{pod}} - {{phase}}"
+          }
+        ]
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "namespace",
+          "type": "query",
+          "query": "label_values(kube_pod_info, namespace)",
+          "current": {"value": "production"},
+          "options": []
+        }
+      ]
+    },
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    }
+  }
+}

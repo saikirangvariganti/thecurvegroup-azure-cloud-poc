@@ -1,0 +1,168 @@
+{
+  "alerts": [
+    {
+      "name": "HighCPUAlert",
+      "type": "Microsoft.Insights/metricAlerts",
+      "location": "global",
+      "properties": {
+        "description": "Alert when AKS node CPU exceeds 80%",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/Microsoft.ContainerService/managedClusters/thecurvegroup-aks"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "HighCPU",
+              "criterionType": "StaticThresholdCriterion",
+              "metricName": "node_cpu_usage_percentage",
+              "metricNamespace": "Insights.Container/nodes",
+              "operator": "GreaterThan",
+              "threshold": 80,
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/microsoft.insights/actionGroups/thecurvegroup-ag"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HighMemoryAlert",
+      "type": "Microsoft.Insights/metricAlerts",
+      "location": "global",
+      "properties": {
+        "description": "Alert when AKS node memory exceeds 85%",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/Microsoft.ContainerService/managedClusters/thecurvegroup-aks"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "HighMemory",
+              "criterionType": "StaticThresholdCriterion",
+              "metricName": "node_memory_working_set_percentage",
+              "metricNamespace": "Insights.Container/nodes",
+              "operator": "GreaterThan",
+              "threshold": 85,
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/microsoft.insights/actionGroups/thecurvegroup-ag"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PodRestartAlert",
+      "type": "Microsoft.Insights/metricAlerts",
+      "location": "global",
+      "properties": {
+        "description": "Alert when pod restart count exceeds threshold",
+        "severity": 3,
+        "enabled": true,
+        "scopes": [
+          "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/Microsoft.ContainerService/managedClusters/thecurvegroup-aks"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "PodRestarts",
+              "criterionType": "StaticThresholdCriterion",
+              "metricName": "restartingContainerCount",
+              "metricNamespace": "Insights.Container/pods",
+              "operator": "GreaterThan",
+              "threshold": 3,
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/microsoft.insights/actionGroups/thecurvegroup-ag"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KeyVaultAccessAlert",
+      "type": "Microsoft.Insights/activityLogAlerts",
+      "location": "global",
+      "properties": {
+        "description": "Alert on Key Vault access failures",
+        "enabled": true,
+        "scopes": [
+          "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg"
+        ],
+        "condition": {
+          "allOf": [
+            {
+              "field": "category",
+              "equals": "Security"
+            },
+            {
+              "field": "resourceType",
+              "equals": "Microsoft.KeyVault/vaults"
+            },
+            {
+              "field": "operationName",
+              "equals": "Microsoft.KeyVault/vaults/secrets/read"
+            },
+            {
+              "field": "status",
+              "equals": "Failed"
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            {
+              "actionGroupId": "/subscriptions/{subscriptionId}/resourceGroups/thecurvegroup-poc-rg/providers/microsoft.insights/actionGroups/thecurvegroup-ag"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "actionGroup": {
+    "name": "thecurvegroup-ag",
+    "type": "Microsoft.Insights/actionGroups",
+    "location": "global",
+    "properties": {
+      "groupShortName": "TCG",
+      "enabled": true,
+      "emailReceivers": [
+        {
+          "name": "CloudTeamEmail",
+          "emailAddress": "cloudteam@thecurvegroup.example.com",
+          "useCommonAlertSchema": true
+        }
+      ],
+      "webhookReceivers": [
+        {
+          "name": "TeamsWebhook",
+          "serviceUri": "https://thecurvegroup.webhook.office.com/webhookb2/placeholder",
+          "useCommonAlertSchema": true
+        }
+      ]
+    }
+  }
+}
